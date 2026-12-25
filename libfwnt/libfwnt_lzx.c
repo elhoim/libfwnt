@@ -1302,8 +1302,13 @@ int libfwnt_lzx_decompress(
 				break;
 
 			case LIBFWNT_LZX_BLOCK_TYPE_UNCOMPRESSED:
-				/* TODO align byte stream
+				/* The block header is followed by 1 to 16 bits of alignment padding
 				 */
+				if( ( bit_stream->bit_buffer_size == 0 )
+				 && ( ( bit_stream->byte_stream_size - bit_stream->byte_stream_offset ) >= 2 ) )
+				{
+					bit_stream->byte_stream_offset += 2;
+				}
 				if( ( bit_stream->byte_stream_size - bit_stream->byte_stream_offset ) < 12 )
 				{
 					libcerror_error_set(
@@ -1420,6 +1425,14 @@ int libfwnt_lzx_decompress(
 				}
 				bit_stream->byte_stream_offset += block_size;
 				uncompressed_data_offset       += block_size;
+
+				/* The data of a block with an odd size is followed by 1 byte of alignment padding
+				 */
+				if( ( ( block_size & 1 ) != 0 )
+				 && ( bit_stream->byte_stream_offset < bit_stream->byte_stream_size ) )
+				{
+					bit_stream->byte_stream_offset += 1;
+				}
 
 				/* Flush the bit-stream buffer
 				 */
