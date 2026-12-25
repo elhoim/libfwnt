@@ -21,6 +21,7 @@
 
 #include <common.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -322,11 +323,11 @@ on_error:
 int fwnt_test_access_control_entry_copy_from_byte_stream(
      void )
 {
-	uint8_t object_ace_data[ 52 ] = {
-		0x05, 0x00, 0x34, 0x00, 0x9f, 0x01, 0x12, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-		0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-		0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x05,
-		0x12, 0x00, 0x00, 0x00 };
+	uint8_t object_ace_data[ 56 ] = {
+		0x05, 0x00, 0x38, 0x00, 0x10, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x42, 0x16, 0x4c, 0xc0,
+		0x20, 0xd0, 0x11, 0xa7, 0x68, 0x00, 0xaa, 0x00, 0x6e, 0x05, 0x29, 0x14, 0x14, 0xcc, 0x28, 0x48,
+		0x37, 0x14, 0xbc, 0x45, 0x9b, 0x07, 0xad, 0x6f, 0x01, 0x5e, 0x5f, 0x28, 0x01, 0x01, 0x00, 0x00,
+		0x00, 0x00, 0x00, 0x05, 0x12, 0x00, 0x00, 0x00 };
 
 	uint8_t compound_ace_data[ 8 ] = {
 		0x04, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00 };
@@ -530,7 +531,7 @@ int fwnt_test_access_control_entry_copy_from_byte_stream(
 	result = libfwnt_access_control_entry_copy_from_byte_stream(
 	          access_control_entry,
 	          object_ace_data,
-	          52,
+	          56,
 	          LIBFWNT_ENDIAN_LITTLE,
 	          &error );
 
@@ -675,6 +676,158 @@ int fwnt_test_access_control_entry_copy_from_byte_stream(
 	 "error",
 	 error );
 
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( access_control_entry != NULL )
+	{
+		libfwnt_internal_access_control_entry_free(
+		 (libfwnt_internal_access_control_entry_t **) &access_control_entry,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libfwnt_access_control_entry_copy_from_byte_stream function with object types
+ * Returns 1 if successful or 0 if not
+ */
+int fwnt_test_access_control_entry_copy_from_byte_stream_object_types(
+     void )
+{
+	/* Access allowed object entries with object flags 0 to 3
+	 */
+	uint8_t object_ace_data[ 4 ][ 56 ] = {
+		{ 0x05, 0x00, 0x18, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x01, 0x00, 0x00,
+		  0x00, 0x00, 0x00, 0x05, 0x12, 0x00, 0x00, 0x00 },
+		{ 0x05, 0x00, 0x28, 0x00, 0x10, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x42, 0x16, 0x4c, 0xc0,
+		  0x20, 0xd0, 0x11, 0xa7, 0x68, 0x00, 0xaa, 0x00, 0x6e, 0x05, 0x29, 0x14, 0x01, 0x01, 0x00, 0x00,
+		  0x00, 0x00, 0x00, 0x05, 0x12, 0x00, 0x00, 0x00 },
+		{ 0x05, 0x00, 0x28, 0x00, 0x10, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x14, 0xcc, 0x28, 0x48,
+		  0x37, 0x14, 0xbc, 0x45, 0x9b, 0x07, 0xad, 0x6f, 0x01, 0x5e, 0x5f, 0x28, 0x01, 0x01, 0x00, 0x00,
+		  0x00, 0x00, 0x00, 0x05, 0x12, 0x00, 0x00, 0x00 },
+		{ 0x05, 0x00, 0x38, 0x00, 0x10, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x42, 0x16, 0x4c, 0xc0,
+		  0x20, 0xd0, 0x11, 0xa7, 0x68, 0x00, 0xaa, 0x00, 0x6e, 0x05, 0x29, 0x14, 0x14, 0xcc, 0x28, 0x48,
+		  0x37, 0x14, 0xbc, 0x45, 0x9b, 0x07, 0xad, 0x6f, 0x01, 0x5e, 0x5f, 0x28, 0x01, 0x01, 0x00, 0x00,
+		  0x00, 0x00, 0x00, 0x05, 0x12, 0x00, 0x00, 0x00 } };
+
+	size_t object_ace_data_size[ 4 ] = {
+		24, 40, 40, 56 };
+
+	uint8_t sid_string[ 16 ];
+
+	libcerror_error_t *error                             = NULL;
+	libfwnt_access_control_entry_t *access_control_entry = NULL;
+	libfwnt_security_identifier_t *security_identifier   = NULL;
+	int result                                           = 0;
+	int test_index                                       = 0;
+
+	for( test_index = 0;
+	     test_index < 4;
+	     test_index++ )
+	{
+		result = libfwnt_access_control_entry_initialize(
+		          &access_control_entry,
+		          &error );
+
+		FWNT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		FWNT_TEST_ASSERT_IS_NOT_NULL(
+		 "access_control_entry",
+		 access_control_entry );
+
+		FWNT_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = libfwnt_access_control_entry_copy_from_byte_stream(
+		          access_control_entry,
+		          object_ace_data[ test_index ],
+		          object_ace_data_size[ test_index ],
+		          LIBFWNT_ENDIAN_LITTLE,
+		          &error );
+
+		FWNT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		FWNT_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = libfwnt_access_control_entry_get_security_identifier(
+		          access_control_entry,
+		          &security_identifier,
+		          &error );
+
+		FWNT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		FWNT_TEST_ASSERT_IS_NOT_NULL(
+		 "security_identifier",
+		 security_identifier );
+
+		FWNT_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = libfwnt_security_identifier_copy_to_utf8_string(
+		          security_identifier,
+		          sid_string,
+		          16,
+		          0,
+		          &error );
+
+		FWNT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		FWNT_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = memory_compare(
+		          sid_string,
+		          "S-1-5-18",
+		          9 );
+
+		FWNT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 0 );
+
+		/* The security identifier is managed by the access control entry
+		 */
+		security_identifier = NULL;
+
+		result = libfwnt_internal_access_control_entry_free(
+		          (libfwnt_internal_access_control_entry_t **) &access_control_entry,
+		          &error );
+
+		FWNT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		FWNT_TEST_ASSERT_IS_NULL(
+		 "access_control_entry",
+		 access_control_entry );
+
+		FWNT_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
 	return( 1 );
 
 on_error:
@@ -1119,6 +1272,10 @@ int main(
 	FWNT_TEST_RUN(
 	 "libfwnt_access_control_entry_copy_from_byte_stream",
 	 fwnt_test_access_control_entry_copy_from_byte_stream );
+
+	FWNT_TEST_RUN(
+	 "libfwnt_access_control_entry_copy_from_byte_stream with object types",
+	 fwnt_test_access_control_entry_copy_from_byte_stream_object_types );
 
 #if !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 )
 

@@ -231,7 +231,7 @@ Contains a GUID
 | ... | 16 | | Inherited object type class identifier +
 Contains a GUID
 4+| _Common_
-| 40 | ... | | SID
+| ... | ... | | SID
 |===
 
 ===== Object flags
