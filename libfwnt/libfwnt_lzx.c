@@ -846,8 +846,10 @@ int libfwnt_lzx_decompress_adjust_call_instructions(
 
 		return( -1 );
 	}
+	/* CALL instructions in the last 10 bytes of the data are not adjusted
+	 */
 	for( uncompressed_data_offset = 0;
-	     uncompressed_data_offset < ( uncompressed_data_size - 6 );
+	     ( uncompressed_data_offset + 10 ) < uncompressed_data_size;
 	     uncompressed_data_offset++ )
 	{
 		if( uncompressed_data[ uncompressed_data_offset ] != 0xe8 )
@@ -860,7 +862,7 @@ int libfwnt_lzx_decompress_adjust_call_instructions(
 
 		if( address > (uint32_t) INT32_MAX )
 		{
-			if( (int32_t) address > ( -1 * (int32_t) uncompressed_data_offset ) )
+			if( (int32_t) address >= ( -1 * (int32_t) uncompressed_data_offset ) )
 			{
 				address = (uint32_t) ( (int32_t) address + 12000000 );
 

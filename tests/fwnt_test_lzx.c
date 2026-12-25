@@ -4652,6 +4652,19 @@ int fwnt_test_lzx_decompress_adjust_call_instructions(
 	uint8_t call_data[ 16 ] = {
 		0x00, 0x00, 0xe8, 0xff, 0xff, 0xff, 0xff, 0xe8, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
 
+	uint8_t expected_call_data[ 16 ] = {
+		0x00, 0x00, 0xe8, 0xff, 0x1a, 0xb7, 0x00, 0xe8, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+
+	/* Address -2 at offset 2, address 32 at offset 11 and an instruction in the last 10 bytes
+	 */
+	uint8_t call_data2[ 27 ] = {
+		0x00, 0x00, 0xe8, 0xfe, 0xff, 0xff, 0xff, 0x00, 0x00, 0x00, 0x00, 0xe8, 0x20, 0x00, 0x00, 0x00,
+		0x00, 0xe8, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+
+	uint8_t expected_call_data2[ 27 ] = {
+		0x00, 0x00, 0xe8, 0xfe, 0x1a, 0xb7, 0x00, 0x00, 0x00, 0x00, 0x00, 0xe8, 0x15, 0x00, 0x00, 0x00,
+		0x00, 0xe8, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+
 	libcerror_error_t *error = NULL;
 	int result               = 0;
 
@@ -4670,6 +4683,43 @@ int fwnt_test_lzx_decompress_adjust_call_instructions(
 	FWNT_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
+
+	result = memory_compare(
+	          call_data,
+	          expected_call_data,
+	          16 );
+
+	FWNT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	/* Test an address that is equal to the start of the data and
+	 * an instruction in the last 10 bytes that should not be adjusted
+	 */
+	result = libfwnt_lzx_decompress_adjust_call_instructions(
+	          call_data2,
+	          27,
+	          &error );
+
+	FWNT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FWNT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = memory_compare(
+	          call_data2,
+	          expected_call_data2,
+	          27 );
+
+	FWNT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
 
 	/* Test error cases
 	 */
