@@ -461,11 +461,13 @@ int libfwnt_lzx_build_lengths_huffman_tree(
 
 		return( -1 );
 	}
+	/* The lengths Huffman tree is empty if the block has no matches larger than 8 bytes
+	 */
 	if( libfwnt_huffman_tree_build(
 	     huffman_tree,
 	     code_size_array,
 	     249,
-	     error ) != 1 )
+	     error ) == -1 )
 	{
 		libcerror_error_set(
 		 error,
