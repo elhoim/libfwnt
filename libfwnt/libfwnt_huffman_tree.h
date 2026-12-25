@@ -32,6 +32,10 @@
 extern "C" {
 #endif
 
+/* The number of bits used to index the lookup table
+ */
+#define LIBFWNT_HUFFMAN_TREE_LOOKUP_NUMBER_OF_BITS	10
+
 typedef struct libfwnt_huffman_tree libfwnt_huffman_tree_t;
 
 struct libfwnt_huffman_tree
@@ -47,6 +51,12 @@ struct libfwnt_huffman_tree
 	/* The code size counts array
 	 */
 	int *code_size_counts;
+
+	/* The lookup table, which contains the symbol (upper 12 bits) and
+	 * code size (lower 4 bits) of the Huffman code at the start of the index or
+	 * 0 if not available
+	 */
+	uint16_t lookup_table[ 1 << LIBFWNT_HUFFMAN_TREE_LOOKUP_NUMBER_OF_BITS ];
 };
 
 int libfwnt_huffman_tree_initialize(

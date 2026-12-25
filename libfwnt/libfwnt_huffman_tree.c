@@ -256,10 +256,14 @@ int libfwnt_huffman_tree_build(
 	int *symbol_offsets   = NULL;
 	static char *function = "libfwnt_huffman_tree_build";
 	size_t array_size     = 0;
+	uint16_t lookup_value = 0;
 	uint8_t bit_index     = 0;
 	uint8_t code_size     = 0;
+	int code_index        = 0;
 	int code_offset       = 0;
 	int left_value        = 0;
+	int lookup_end_index  = 0;
+	int lookup_index      = 0;
 	int symbol            = 0;
 
 	if( huffman_tree == NULL )
@@ -320,6 +324,20 @@ int libfwnt_huffman_tree_build(
 		 LIBCERROR_ERROR_DOMAIN_MEMORY,
 		 LIBCERROR_MEMORY_ERROR_SET_FAILED,
 		 "%s: unable to clear code size counts.",
+		 function );
+
+		goto on_error;
+	}
+	if( memory_set(
+	     huffman_tree->lookup_table,
+	     0,
+	     sizeof( uint16_t ) * ( 1 << LIBFWNT_HUFFMAN_TREE_LOOKUP_NUMBER_OF_BITS ) ) == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_MEMORY,
+		 LIBCERROR_MEMORY_ERROR_SET_FAILED,
+		 "%s: unable to clear lookup table.",
 		 function );
 
 		goto on_error;
@@ -447,6 +465,28 @@ int libfwnt_huffman_tree_build(
 	memory_free(
 	 symbol_offsets );
 
+	/* Fill the lookup table, the Huffman codes are successive hence the values that
+	 * start with a specific Huffman code follow those of the previous Huffman code
+	 */
+	code_offset = 0;
+
+	for( bit_index = 1;
+	     ( bit_index <= huffman_tree->maximum_code_size ) && ( bit_index <= LIBFWNT_HUFFMAN_TREE_LOOKUP_NUMBER_OF_BITS );
+	     bit_index++ )
+	{
+		for( code_index = 0;
+		     code_index < huffman_tree->code_size_counts[ bit_index ];
+		     code_index++ )
+		{
+			lookup_value     = (uint16_t) ( ( huffman_tree->symbols[ code_offset++ ] << 4 ) | bit_index );
+			lookup_end_index = lookup_index + ( 1 << ( LIBFWNT_HUFFMAN_TREE_LOOKUP_NUMBER_OF_BITS - bit_index ) );
+
+			while( lookup_index < lookup_end_index )
+			{
+				huffman_tree->lookup_table[ lookup_index++ ] = lookup_value;
+			}
+		}
+	}
 	return( 1 );
 
 on_error:
@@ -470,6 +510,7 @@ int libfwnt_huffman_tree_get_symbol_from_bit_stream(
 	static char *function  = "libfwnt_huffman_tree_get_symbol_from_bit_stream";
 	uint32_t safe_symbol   = 0;
 	uint32_t value_32bit   = 0;
+	uint16_t lookup_value  = 0;
 	uint8_t bit_index      = 0;
 	uint8_t number_of_bits = 0;
 	int code_size_count    = 0;
@@ -534,6 +575,34 @@ int libfwnt_huffman_tree_get_symbol_from_bit_stream(
 		else if( result == 0 )
 		{
 			break;
+		}
+	}
+	if( bit_stream->bit_buffer_size >= LIBFWNT_HUFFMAN_TREE_LOOKUP_NUMBER_OF_BITS )
+	{
+		value_32bit   = bit_stream->bit_buffer >> ( bit_stream->bit_buffer_size - LIBFWNT_HUFFMAN_TREE_LOOKUP_NUMBER_OF_BITS );
+		value_32bit  &= ( 1 << LIBFWNT_HUFFMAN_TREE_LOOKUP_NUMBER_OF_BITS ) - 1;
+		lookup_value  = huffman_tree->lookup_table[ value_32bit ];
+
+		if( lookup_value != 0 )
+		{
+			if( libfwnt_bit_stream_get_value(
+			     bit_stream,
+			     (uint8_t) ( lookup_value & 0x000f ),
+			     &value_32bit,
+			     error ) != 1 )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+				 "%s: unable to retrieve value from bit stream.",
+				 function );
+
+				return( -1 );
+			}
+			*symbol = (uint32_t) lookup_value >> 4;
+
+			return( 1 );
 		}
 	}
 	if( huffman_tree->maximum_code_size < bit_stream->bit_buffer_size )
