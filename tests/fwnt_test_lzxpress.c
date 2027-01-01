@@ -32,6 +32,7 @@
 #include "fwnt_test_libcnotify.h"
 #include "fwnt_test_libfwnt.h"
 #include "fwnt_test_macros.h"
+#include "fwnt_test_memory.h"
 #include "fwnt_test_unused.h"
 
 #include "../libfwnt/libfwnt_bit_stream.h"
@@ -47229,6 +47230,12 @@ int fwnt_test_lzxpress_huffman_decompress_chunk(
 	size_t uncompressed_data_offset  = 0;
 	int result                       = 0;
 
+#if defined( HAVE_FWNT_TEST_MEMORY )
+	int number_of_malloc_fail_tests  = 4;
+	int number_of_memset_fail_tests  = 4;
+	int test_number                  = 0;
+#endif
+
 	/* Initialize test
 	 */
 	uncompressed_data = (uint8_t *) memory_allocate(
@@ -48059,6 +48066,134 @@ int fwnt_test_lzxpress_huffman_decompress_chunk(
 	 "error",
 	 error );
 
+#if defined( HAVE_FWNT_TEST_MEMORY )
+
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		result = libfwnt_bit_stream_initialize(
+		          &bit_stream,
+		          fwnt_test_lzxpress_huffman_compressed_data1,
+		          277,
+		          &error );
+
+		FWNT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		uncompressed_data_offset = 0;
+
+		/* Test libfwnt_lzxpress_huffman_decompress_chunk with malloc failing
+		 */
+		fwnt_test_malloc_attempts_before_fail = test_number;
+
+		result = libfwnt_lzxpress_huffman_decompress_chunk(
+		          bit_stream,
+		          uncompressed_data,
+		          26,
+		          &uncompressed_data_offset,
+		          &error );
+
+		if( fwnt_test_malloc_attempts_before_fail != -1 )
+		{
+			fwnt_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			FWNT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			FWNT_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			/* Check that the error is caused by malloc and not by a later check
+			 */
+			result = libcerror_error_matches(
+			          error,
+			          LIBCERROR_ERROR_DOMAIN_MEMORY,
+			          LIBCERROR_MEMORY_ERROR_INSUFFICIENT );
+
+			FWNT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+		}
+		libcerror_error_free(
+		 &error );
+
+		libfwnt_bit_stream_free(
+		 &bit_stream,
+		 NULL );
+	}
+	for( test_number = 0;
+	     test_number < number_of_memset_fail_tests;
+	     test_number++ )
+	{
+		result = libfwnt_bit_stream_initialize(
+		          &bit_stream,
+		          fwnt_test_lzxpress_huffman_compressed_data1,
+		          277,
+		          &error );
+
+		FWNT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		uncompressed_data_offset = 0;
+
+		/* Test libfwnt_lzxpress_huffman_decompress_chunk with memset failing
+		 */
+		fwnt_test_memset_attempts_before_fail = test_number;
+
+		result = libfwnt_lzxpress_huffman_decompress_chunk(
+		          bit_stream,
+		          uncompressed_data,
+		          26,
+		          &uncompressed_data_offset,
+		          &error );
+
+		if( fwnt_test_memset_attempts_before_fail != -1 )
+		{
+			fwnt_test_memset_attempts_before_fail = -1;
+		}
+		else
+		{
+			FWNT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			FWNT_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			/* Check that the error is caused by memset and not by a later check
+			 */
+			result = libcerror_error_matches(
+			          error,
+			          LIBCERROR_ERROR_DOMAIN_MEMORY,
+			          LIBCERROR_MEMORY_ERROR_SET_FAILED );
+
+			FWNT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+		}
+		libcerror_error_free(
+		 &error );
+
+		libfwnt_bit_stream_free(
+		 &bit_stream,
+		 NULL );
+	}
+#endif /* defined( HAVE_FWNT_TEST_MEMORY ) */
+
 	memory_free(
 	 uncompressed_data );
 
@@ -48067,6 +48202,11 @@ int fwnt_test_lzxpress_huffman_decompress_chunk(
 	return( 1 );
 
 on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
 	if( bit_stream != NULL )
 	{
 		libfwnt_bit_stream_free(
@@ -48089,10 +48229,16 @@ on_error:
 int fwnt_test_lzxpress_huffman_decompress(
      void )
 {
-	libcerror_error_t *error      = NULL;
-	uint8_t *uncompressed_data    = NULL;
-	size_t uncompressed_data_size = 0;
-	int result                    = 0;
+	libcerror_error_t *error        = NULL;
+	uint8_t *uncompressed_data      = NULL;
+	size_t uncompressed_data_size   = 0;
+	int result                      = 0;
+
+#if defined( HAVE_FWNT_TEST_MEMORY )
+	int number_of_malloc_fail_tests = 5;
+	int number_of_memset_fail_tests = 5;
+	int test_number                 = 0;
+#endif
 
 	/* Initialize test
 	 */
@@ -48274,6 +48420,104 @@ int fwnt_test_lzxpress_huffman_decompress(
 	libcerror_error_free(
 	 &error );
 
+#if defined( HAVE_FWNT_TEST_MEMORY )
+
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		uncompressed_data_size = 26;
+
+		/* Test libfwnt_lzxpress_huffman_decompress with malloc failing
+		 */
+		fwnt_test_malloc_attempts_before_fail = test_number;
+
+		result = libfwnt_lzxpress_huffman_decompress(
+		          fwnt_test_lzxpress_huffman_compressed_data1,
+		          277,
+		          uncompressed_data,
+		          &uncompressed_data_size,
+		          &error );
+
+		if( fwnt_test_malloc_attempts_before_fail != -1 )
+		{
+			fwnt_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			FWNT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			FWNT_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			/* Check that the error is caused by malloc and not by a later check
+			 */
+			result = libcerror_error_matches(
+			          error,
+			          LIBCERROR_ERROR_DOMAIN_MEMORY,
+			          LIBCERROR_MEMORY_ERROR_INSUFFICIENT );
+
+			FWNT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+		}
+		libcerror_error_free(
+		 &error );
+	}
+	for( test_number = 0;
+	     test_number < number_of_memset_fail_tests;
+	     test_number++ )
+	{
+		uncompressed_data_size = 26;
+
+		/* Test libfwnt_lzxpress_huffman_decompress with memset failing
+		 */
+		fwnt_test_memset_attempts_before_fail = test_number;
+
+		result = libfwnt_lzxpress_huffman_decompress(
+		          fwnt_test_lzxpress_huffman_compressed_data1,
+		          277,
+		          uncompressed_data,
+		          &uncompressed_data_size,
+		          &error );
+
+		if( fwnt_test_memset_attempts_before_fail != -1 )
+		{
+			fwnt_test_memset_attempts_before_fail = -1;
+		}
+		else
+		{
+			FWNT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			FWNT_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			/* Check that the error is caused by memset and not by a later check
+			 */
+			result = libcerror_error_matches(
+			          error,
+			          LIBCERROR_ERROR_DOMAIN_MEMORY,
+			          LIBCERROR_MEMORY_ERROR_SET_FAILED );
+
+			FWNT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+		}
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_FWNT_TEST_MEMORY ) */
+
 	/* Clean up
 	 */
 	memory_free(
@@ -48284,6 +48528,11 @@ int fwnt_test_lzxpress_huffman_decompress(
 	return( 1 );
 
 on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
 	if( uncompressed_data != NULL )
 	{
 		memory_free(

@@ -32,6 +32,7 @@
 #include "fwnt_test_libcnotify.h"
 #include "fwnt_test_libfwnt.h"
 #include "fwnt_test_macros.h"
+#include "fwnt_test_memory.h"
 #include "fwnt_test_unused.h"
 
 #include "../libfwnt/libfwnt_bit_stream.h"
@@ -4771,10 +4772,16 @@ int fwnt_test_lzx_decompress(
 	uint8_t invalid_verbatim_block[ 12 ] = {
 		0x11, 0x31, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11 };
 
-	libcerror_error_t *error      = NULL;
-	uint8_t *uncompressed_data    = NULL;
-	size_t uncompressed_data_size = 0;
-	int result                    = 0;
+	libcerror_error_t *error        = NULL;
+	uint8_t *uncompressed_data      = NULL;
+	size_t uncompressed_data_size   = 0;
+	int result                      = 0;
+
+#if defined( HAVE_FWNT_TEST_MEMORY )
+	int number_of_malloc_fail_tests = 21;
+	int number_of_memset_fail_tests = 23;
+	int test_number                 = 0;
+#endif
 
 	/* Initialize test
 	 */
@@ -5226,6 +5233,221 @@ int fwnt_test_lzx_decompress(
 	libcerror_error_free(
 	 &error );
 
+#if defined( HAVE_FWNT_TEST_MEMORY )
+
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		uncompressed_data_size = 32768;
+
+		/* Test libfwnt_lzx_decompress with malloc failing
+		 */
+		fwnt_test_malloc_attempts_before_fail = test_number;
+
+		result = libfwnt_lzx_decompress(
+		          fwnt_test_lzx_compressed_data1,
+		          7520,
+		          uncompressed_data,
+		          &uncompressed_data_size,
+		          &error );
+
+		if( fwnt_test_malloc_attempts_before_fail != -1 )
+		{
+			fwnt_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			FWNT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			FWNT_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			/* Check that the error is caused by malloc and not by a later check
+			 */
+			result = libcerror_error_matches(
+			          error,
+			          LIBCERROR_ERROR_DOMAIN_MEMORY,
+			          LIBCERROR_MEMORY_ERROR_INSUFFICIENT );
+
+			FWNT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+		}
+		libcerror_error_free(
+		 &error );
+	}
+	for( test_number = 0;
+	     test_number < number_of_memset_fail_tests;
+	     test_number++ )
+	{
+		uncompressed_data_size = 32768;
+
+		/* Test libfwnt_lzx_decompress with memset failing
+		 */
+		fwnt_test_memset_attempts_before_fail = test_number;
+
+		result = libfwnt_lzx_decompress(
+		          fwnt_test_lzx_compressed_data1,
+		          7520,
+		          uncompressed_data,
+		          &uncompressed_data_size,
+		          &error );
+
+		if( fwnt_test_memset_attempts_before_fail != -1 )
+		{
+			fwnt_test_memset_attempts_before_fail = -1;
+		}
+		else
+		{
+			FWNT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			FWNT_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			/* Check that the error is caused by memset and not by a later check
+			 */
+			result = libcerror_error_matches(
+			          error,
+			          LIBCERROR_ERROR_DOMAIN_MEMORY,
+			          LIBCERROR_MEMORY_ERROR_SET_FAILED );
+
+			FWNT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+		}
+		libcerror_error_free(
+		 &error );
+	}
+	/* Test libfwnt_lzx_decompress with malloc failing to create the aligned offsets Huffman tree
+	 */
+	uncompressed_data_size = 32768;
+
+	fwnt_test_malloc_attempts_before_fail = 1;
+
+	result = libfwnt_lzx_decompress(
+	          invalid_aligned_block,
+	          4,
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	if( fwnt_test_malloc_attempts_before_fail != -1 )
+	{
+		fwnt_test_malloc_attempts_before_fail = -1;
+	}
+	else
+	{
+		FWNT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FWNT_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		/* The block itself is also invalid, hence check the cause of the error
+		 */
+		result = libcerror_error_matches(
+		          error,
+		          LIBCERROR_ERROR_DOMAIN_MEMORY,
+		          LIBCERROR_MEMORY_ERROR_INSUFFICIENT );
+
+		FWNT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+	}
+	libcerror_error_free(
+	 &error );
+
+	/* Test libfwnt_lzx_decompress with memset failing to clear the aligned offsets code sizes
+	 */
+	uncompressed_data_size = 32768;
+
+	fwnt_test_memset_attempts_before_fail = 1;
+
+	result = libfwnt_lzx_decompress(
+	          invalid_aligned_block,
+	          4,
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	if( fwnt_test_memset_attempts_before_fail != -1 )
+	{
+		fwnt_test_memset_attempts_before_fail = -1;
+	}
+	else
+	{
+		FWNT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FWNT_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		/* The block itself is also invalid, hence check the cause of the error
+		 */
+		result = libcerror_error_matches(
+		          error,
+		          LIBCERROR_ERROR_DOMAIN_MEMORY,
+		          LIBCERROR_MEMORY_ERROR_SET_FAILED );
+
+		FWNT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+	}
+	libcerror_error_free(
+	 &error );
+
+	/* Test libfwnt_lzx_decompress with memcpy failing in an uncompressed block
+	 */
+	uncompressed_data_size = 32768;
+
+	fwnt_test_memcpy_attempts_before_fail = 0;
+
+	result = libfwnt_lzx_decompress(
+	          uncompressed_block_data,
+	          24,
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	if( fwnt_test_memcpy_attempts_before_fail != -1 )
+	{
+		fwnt_test_memcpy_attempts_before_fail = -1;
+	}
+	else
+	{
+		FWNT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FWNT_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+	}
+	libcerror_error_free(
+	 &error );
+
+#endif /* defined( HAVE_FWNT_TEST_MEMORY ) */
+
 	/* Clean up
 	 */
 	memory_free(
@@ -5234,6 +5456,11 @@ int fwnt_test_lzx_decompress(
 	return( 1 );
 
 on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
 	if( uncompressed_data != NULL )
 	{
 		memory_free(
