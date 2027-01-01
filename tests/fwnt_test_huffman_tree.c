@@ -920,6 +920,182 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libfwnt_huffman_tree_get_symbol_from_bit_stream function with Huffman codes of 1 to 15 bits
+ * Returns 1 if successful or 0 if not
+ */
+int fwnt_test_huffman_tree_get_symbol_from_bit_stream_code_sizes(
+     void )
+{
+	uint8_t code_size_array[ 512 ];
+
+	uint8_t code_data[ 18 ] = {
+		0xbd, 0x5b, 0xef, 0xf7, 0xf7, 0xef, 0xff, 0xfd, 0xfb, 0xbf, 0xdf, 0xff, 0x7f, 0xff, 0xff, 0xfe,
+		0x00, 0xfe };
+
+	libcerror_error_t *error             = NULL;
+	libfwnt_bit_stream_t *bit_stream     = NULL;
+	libfwnt_huffman_tree_t *huffman_tree = NULL;
+	uint32_t symbol                      = 0;
+	int result                           = 0;
+	int symbol_index                     = 0;
+
+	/* Initialize test
+	 */
+	if( memory_set(
+	     code_size_array,
+	     0,
+	     512 ) == NULL )
+	{
+		goto on_error;
+	}
+	/* The symbols 496 to 509 have a Huffman code of 1 to 14 bits and 510 and 511 of 15 bits
+	 */
+	for( symbol_index = 0;
+	     symbol_index < 15;
+	     symbol_index++ )
+	{
+		code_size_array[ 496 + symbol_index ] = (uint8_t) ( symbol_index + 1 );
+	}
+	code_size_array[ 511 ] = 15;
+
+	result = libfwnt_huffman_tree_initialize(
+	          &huffman_tree,
+	          512,
+	          15,
+	          &error );
+
+	FWNT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FWNT_TEST_ASSERT_IS_NOT_NULL(
+	 "huffman_tree",
+	 huffman_tree );
+
+	FWNT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfwnt_huffman_tree_build(
+	          huffman_tree,
+	          code_size_array,
+	          512,
+	          &error );
+
+	FWNT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FWNT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfwnt_bit_stream_initialize(
+	          &bit_stream,
+	          code_data,
+	          18,
+	          &error );
+
+	FWNT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FWNT_TEST_ASSERT_IS_NOT_NULL(
+	 "bit_stream",
+	 bit_stream );
+
+	FWNT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	for( symbol_index = 0;
+	     symbol_index < 16;
+	     symbol_index++ )
+	{
+		result = libfwnt_huffman_tree_get_symbol_from_bit_stream(
+		          huffman_tree,
+		          bit_stream,
+		          &symbol,
+		          &error );
+
+		FWNT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		FWNT_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		FWNT_TEST_ASSERT_EQUAL_UINT32(
+		 "symbol",
+		 symbol,
+		 (uint32_t) 496 + symbol_index );
+	}
+	/* Clean up
+	 */
+	result = libfwnt_bit_stream_free(
+	          &bit_stream,
+	          &error );
+
+	FWNT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FWNT_TEST_ASSERT_IS_NULL(
+	 "bit_stream",
+	 bit_stream );
+
+	FWNT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfwnt_huffman_tree_free(
+	          &huffman_tree,
+	          &error );
+
+	FWNT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FWNT_TEST_ASSERT_IS_NULL(
+	 "huffman_tree",
+	 huffman_tree );
+
+	FWNT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( bit_stream != NULL )
+	{
+		libfwnt_bit_stream_free(
+		 &bit_stream,
+		 NULL );
+	}
+	if( huffman_tree != NULL )
+	{
+		libfwnt_huffman_tree_free(
+		 &huffman_tree,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBFWNT_DLL_IMPORT ) */
 
 /* The main program
@@ -962,6 +1138,10 @@ int main(
 	FWNT_TEST_RUN(
 	 "libfwnt_huffman_tree_get_symbol_from_bit_stream",
 	 fwnt_test_huffman_tree_get_symbol_from_bit_stream );
+
+	FWNT_TEST_RUN(
+	 "libfwnt_huffman_tree_get_symbol_from_bit_stream with code sizes",
+	 fwnt_test_huffman_tree_get_symbol_from_bit_stream_code_sizes );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBFWNT_DLL_IMPORT ) */
 
