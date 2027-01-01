@@ -115,6 +115,7 @@ fwnt_test_lznt1_SOURCES = \
 	fwnt_test_libfwnt.h \
 	fwnt_test_lznt1.c \
 	fwnt_test_macros.h \
+	fwnt_test_memory.c fwnt_test_memory.h \
 	fwnt_test_unused.h
 
 fwnt_test_lznt1_LDADD = \
@@ -128,6 +129,7 @@ fwnt_test_lzx_SOURCES = \
 	fwnt_test_libfwnt.h \
 	fwnt_test_lzx.c \
 	fwnt_test_macros.h \
+	fwnt_test_memory.c fwnt_test_memory.h \
 	fwnt_test_unused.h
 
 fwnt_test_lzx_LDADD = \
@@ -141,6 +143,7 @@ fwnt_test_lzxpress_SOURCES = \
 	fwnt_test_libfwnt.h \
 	fwnt_test_lzxpress.c \
 	fwnt_test_macros.h \
+	fwnt_test_memory.c fwnt_test_memory.h \
 	fwnt_test_unused.h
 
 fwnt_test_lzxpress_LDADD = \

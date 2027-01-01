@@ -32,6 +32,7 @@
 #include "fwnt_test_libcnotify.h"
 #include "fwnt_test_libfwnt.h"
 #include "fwnt_test_macros.h"
+#include "fwnt_test_memory.h"
 #include "fwnt_test_unused.h"
 
 #include "../libfwnt/libfwnt_lznt1.h"
@@ -793,10 +794,13 @@ int fwnt_test_lznt1_decompress_chunk(
 {
 	uint8_t uncompressed_data[ 64 ];
 
-	libcerror_error_t *error      = NULL;
-	size_t compressed_data_offset = 0;
-	size_t uncompressed_data_size = 64;
-	int result                    = 0;
+	libcerror_error_t *error         = NULL;
+	uint8_t *large_compressed_data   = NULL;
+	uint8_t *large_uncompressed_data = NULL;
+	size_t compressed_data_offset    = 0;
+	size_t uncompressed_data_size    = 64;
+	int group_index                  = 0;
+	int result                       = 0;
 
 	/* Test error cases
 	 */
@@ -972,6 +976,130 @@ int fwnt_test_lznt1_decompress_chunk(
 	libcerror_error_free(
 	 &error );
 
+	/* Test a chunk with more than 32768 bytes of uncompressed data
+	 * where the compression tuple offset shift becomes 0
+	 */
+	large_compressed_data = (uint8_t *) memory_allocate(
+	                                     sizeof( uint8_t ) * ( 16 + ( 2800 * 17 ) ) );
+
+	FWNT_TEST_ASSERT_IS_NOT_NULL(
+	 "large_compressed_data",
+	 large_compressed_data );
+
+	large_uncompressed_data = (uint8_t *) memory_allocate(
+	                                       sizeof( uint8_t ) * 70000 );
+
+	FWNT_TEST_ASSERT_IS_NOT_NULL(
+	 "large_uncompressed_data",
+	 large_uncompressed_data );
+
+	/* All compression tuples are 0, which is an offset of 1 and a size of 3
+	 */
+	if( memory_set(
+	     large_compressed_data,
+	     0,
+	     16 + ( 2800 * 17 ) ) == NULL )
+	{
+		goto on_error;
+	}
+	/* The first group consists of the literal 'A' and 7 compression tuples,
+	 * the other groups of 8 compression tuples
+	 */
+	large_compressed_data[ 0 ] = 0xfe;
+	large_compressed_data[ 1 ] = (uint8_t) 'A';
+
+	for( group_index = 0;
+	     group_index < 2800;
+	     group_index++ )
+	{
+		large_compressed_data[ 16 + ( group_index * 17 ) ] = 0xff;
+	}
+	compressed_data_offset = 0;
+	uncompressed_data_size = 70000;
+
+	result = libfwnt_lznt1_decompress_chunk(
+	          large_compressed_data,
+	          16 + ( 2000 * 17 ),
+	          &compressed_data_offset,
+	          16 + ( 2000 * 17 ),
+	          large_uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	FWNT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FWNT_TEST_ASSERT_EQUAL_SIZE(
+	 "compressed_data_offset",
+	 compressed_data_offset,
+	 (size_t) 34016 );
+
+	/* 1 literal and ( 7 + ( 2000 * 8 ) ) tuples of 3 bytes
+	 */
+	FWNT_TEST_ASSERT_EQUAL_SIZE(
+	 "uncompressed_data_size",
+	 uncompressed_data_size,
+	 (size_t) 48022 );
+
+	FWNT_TEST_ASSERT_EQUAL_UINT8(
+	 "large_uncompressed_data[ 48021 ]",
+	 large_uncompressed_data[ 48021 ],
+	 (uint8_t) 'A' );
+
+	FWNT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error case where the uncompressed data exceeds 65536 bytes
+	 */
+	compressed_data_offset = 0;
+	uncompressed_data_size = 70000;
+
+	result = libfwnt_lznt1_decompress_chunk(
+	          large_compressed_data,
+	          16 + ( 2800 * 17 ),
+	          &compressed_data_offset,
+	          16 + ( 2800 * 17 ),
+	          large_uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	FWNT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FWNT_TEST_ASSERT_EQUAL_SIZE(
+	 "compressed_data_offset",
+	 compressed_data_offset,
+	 (size_t) 0 );
+
+	FWNT_TEST_ASSERT_EQUAL_SIZE(
+	 "uncompressed_data_size",
+	 uncompressed_data_size,
+	 (size_t) 70000 );
+
+	FWNT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	memory_free(
+	 large_uncompressed_data );
+
+	large_uncompressed_data = NULL;
+
+	memory_free(
+	 large_compressed_data );
+
+	large_compressed_data = NULL;
+
 	return( 1 );
 
 on_error:
@@ -979,6 +1107,16 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
+	}
+	if( large_uncompressed_data != NULL )
+	{
+		memory_free(
+		 large_uncompressed_data );
+	}
+	if( large_compressed_data != NULL )
+	{
+		memory_free(
+		 large_compressed_data );
 	}
 	return( 0 );
 }
@@ -1335,6 +1473,41 @@ int fwnt_test_lznt1_decompress(
 	libcerror_error_free(
 	 &error );
 
+#if defined( HAVE_FWNT_TEST_MEMORY )
+
+	/* Test libfwnt_lznt1_decompress with memcpy failing in an uncompressed chunk
+	 */
+	uncompressed_data_size = 8192;
+
+	fwnt_test_memcpy_attempts_before_fail = 0;
+
+	result = libfwnt_lznt1_decompress(
+	          uncompressed_chunk_data,
+	          8,
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	if( fwnt_test_memcpy_attempts_before_fail != -1 )
+	{
+		fwnt_test_memcpy_attempts_before_fail = -1;
+	}
+	else
+	{
+		FWNT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FWNT_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+	}
+	libcerror_error_free(
+	 &error );
+
+#endif /* defined( HAVE_FWNT_TEST_MEMORY ) */
+
 	/* Clean up
 	 */
 	memory_free(
@@ -1343,6 +1516,11 @@ int fwnt_test_lznt1_decompress(
 	return( 1 );
 
 on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
 	if( uncompressed_data != NULL )
 	{
 		memory_free(

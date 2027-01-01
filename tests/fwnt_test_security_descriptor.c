@@ -293,6 +293,12 @@ int fwnt_test_security_descriptor_copy_from_byte_stream(
 	libfwnt_security_identifier_t *security_identifier = NULL;
 	int result                                         = 0;
 
+#if defined( HAVE_FWNT_TEST_MEMORY )
+	int number_of_malloc_fail_tests                    = 16;
+	int number_of_memset_fail_tests                    = 16;
+	int test_number                                    = 0;
+#endif
+
 	/* Initialize test
 	 */
 	result = libfwnt_security_descriptor_initialize(
@@ -945,6 +951,138 @@ int fwnt_test_security_descriptor_copy_from_byte_stream(
 	FWNT_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
+
+#if defined( HAVE_FWNT_TEST_MEMORY )
+
+	/* Use the discretionary ACL also as system ACL
+	 */
+	if( memory_copy(
+	     test_data,
+	     fwnt_test_security_descriptor_data1,
+	     116 ) == NULL )
+	{
+		goto on_error;
+	}
+	test_data[ 2 ]  = 0x14;
+	test_data[ 12 ] = 0x14;
+
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		result = libfwnt_security_descriptor_initialize(
+		          &security_descriptor,
+		          &error );
+
+		FWNT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		/* Test libfwnt_security_descriptor_copy_from_byte_stream with malloc failing
+		 */
+		fwnt_test_malloc_attempts_before_fail = test_number;
+
+		result = libfwnt_security_descriptor_copy_from_byte_stream(
+		          security_descriptor,
+		          test_data,
+		          116,
+		          LIBFWNT_ENDIAN_LITTLE,
+		          &error );
+
+		if( fwnt_test_malloc_attempts_before_fail != -1 )
+		{
+			fwnt_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			FWNT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			FWNT_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			/* Check that the error is caused by malloc and not by a later check
+			 */
+			result = libcerror_error_matches(
+			          error,
+			          LIBCERROR_ERROR_DOMAIN_MEMORY,
+			          LIBCERROR_MEMORY_ERROR_INSUFFICIENT );
+
+			FWNT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+		}
+		libcerror_error_free(
+		 &error );
+
+		libfwnt_security_descriptor_free(
+		 &security_descriptor,
+		 NULL );
+	}
+	for( test_number = 0;
+	     test_number < number_of_memset_fail_tests;
+	     test_number++ )
+	{
+		result = libfwnt_security_descriptor_initialize(
+		          &security_descriptor,
+		          &error );
+
+		FWNT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		/* Test libfwnt_security_descriptor_copy_from_byte_stream with memset failing
+		 */
+		fwnt_test_memset_attempts_before_fail = test_number;
+
+		result = libfwnt_security_descriptor_copy_from_byte_stream(
+		          security_descriptor,
+		          test_data,
+		          116,
+		          LIBFWNT_ENDIAN_LITTLE,
+		          &error );
+
+		if( fwnt_test_memset_attempts_before_fail != -1 )
+		{
+			fwnt_test_memset_attempts_before_fail = -1;
+		}
+		else
+		{
+			FWNT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			FWNT_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			/* Check that the error is caused by memset and not by a later check
+			 */
+			result = libcerror_error_matches(
+			          error,
+			          LIBCERROR_ERROR_DOMAIN_MEMORY,
+			          LIBCERROR_MEMORY_ERROR_SET_FAILED );
+
+			FWNT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+		}
+		libcerror_error_free(
+		 &error );
+
+		libfwnt_security_descriptor_free(
+		 &security_descriptor,
+		 NULL );
+	}
+#endif /* defined( HAVE_FWNT_TEST_MEMORY ) */
 
 	return( 1 );
 

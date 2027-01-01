@@ -76,6 +76,12 @@ int fwnt_test_huffman_tree_initialize(
 	libfwnt_huffman_tree_t *huffman_tree = NULL;
 	int result                           = 0;
 
+#if defined( HAVE_FWNT_TEST_MEMORY )
+	int number_of_malloc_fail_tests      = 3;
+	int number_of_memset_fail_tests      = 3;
+	int test_number                      = 0;
+#endif
+
 	/* Test libfwnt_huffman_tree_initialize
 	 */
 	result = libfwnt_huffman_tree_initialize(
@@ -194,83 +200,93 @@ int fwnt_test_huffman_tree_initialize(
 
 #if defined( HAVE_FWNT_TEST_MEMORY )
 
-	/* Test libfwnt_huffman_tree_initialize with malloc failing
-	 */
-	fwnt_test_malloc_attempts_before_fail = 0;
-
-	result = libfwnt_huffman_tree_initialize(
-	          &huffman_tree,
-	          512,
-	          15,
-	          &error );
-
-	if( fwnt_test_malloc_attempts_before_fail != -1 )
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
 	{
-		fwnt_test_malloc_attempts_before_fail = -1;
+		/* Test libfwnt_huffman_tree_initialize with malloc failing
+		 */
+		fwnt_test_malloc_attempts_before_fail = test_number;
 
-		if( huffman_tree != NULL )
+		result = libfwnt_huffman_tree_initialize(
+		          &huffman_tree,
+		          512,
+		          15,
+		          &error );
+
+		if( fwnt_test_malloc_attempts_before_fail != -1 )
 		{
-			libfwnt_huffman_tree_free(
-			 &huffman_tree,
-			 NULL );
+			fwnt_test_malloc_attempts_before_fail = -1;
+
+			if( huffman_tree != NULL )
+			{
+				libfwnt_huffman_tree_free(
+				 &huffman_tree,
+				 NULL );
+			}
+		}
+		else
+		{
+			FWNT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			FWNT_TEST_ASSERT_IS_NULL(
+			 "huffman_tree",
+			 huffman_tree );
+
+			FWNT_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
 		}
 	}
-	else
+	for( test_number = 0;
+	     test_number < number_of_memset_fail_tests;
+	     test_number++ )
 	{
-		FWNT_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
+		/* Test libfwnt_huffman_tree_initialize with memset failing
+		 */
+		fwnt_test_memset_attempts_before_fail = test_number;
 
-		FWNT_TEST_ASSERT_IS_NULL(
-		 "huffman_tree",
-		 huffman_tree );
+		result = libfwnt_huffman_tree_initialize(
+		          &huffman_tree,
+		          512,
+		          15,
+		          &error );
 
-		FWNT_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-	}
-	/* Test libfwnt_huffman_tree_initialize with memset failing
-	 */
-	fwnt_test_memset_attempts_before_fail = 0;
-
-	result = libfwnt_huffman_tree_initialize(
-	          &huffman_tree,
-	          512,
-	          15,
-	          &error );
-
-	if( fwnt_test_memset_attempts_before_fail != -1 )
-	{
-		fwnt_test_memset_attempts_before_fail = -1;
-
-		if( huffman_tree != NULL )
+		if( fwnt_test_memset_attempts_before_fail != -1 )
 		{
-			libfwnt_huffman_tree_free(
-			 &huffman_tree,
-			 NULL );
+			fwnt_test_memset_attempts_before_fail = -1;
+
+			if( huffman_tree != NULL )
+			{
+				libfwnt_huffman_tree_free(
+				 &huffman_tree,
+				 NULL );
+			}
 		}
-	}
-	else
-	{
-		FWNT_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
+		else
+		{
+			FWNT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
 
-		FWNT_TEST_ASSERT_IS_NULL(
-		 "huffman_tree",
-		 huffman_tree );
+			FWNT_TEST_ASSERT_IS_NULL(
+			 "huffman_tree",
+			 huffman_tree );
 
-		FWNT_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
+			FWNT_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
 
-		libcerror_error_free(
-		 &error );
+			libcerror_error_free(
+			 &error );
+		}
 	}
 #endif /* defined( HAVE_FWNT_TEST_MEMORY ) */
 

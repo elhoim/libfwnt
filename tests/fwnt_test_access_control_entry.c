@@ -346,6 +346,12 @@ int fwnt_test_access_control_entry_copy_from_byte_stream(
 	uint32_t access_mask                                 = 0;
 	int result                                           = 0;
 
+#if defined( HAVE_FWNT_TEST_MEMORY )
+	int number_of_malloc_fail_tests                      = 1;
+	int number_of_memset_fail_tests                      = 1;
+	int test_number                                      = 0;
+#endif
+
 	/* Initialize test
 	 */
 	result = libfwnt_access_control_entry_initialize(
@@ -674,6 +680,126 @@ int fwnt_test_access_control_entry_copy_from_byte_stream(
 	FWNT_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
+
+#if defined( HAVE_FWNT_TEST_MEMORY )
+
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		result = libfwnt_access_control_entry_initialize(
+		          &access_control_entry,
+		          &error );
+
+		FWNT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		/* Test libfwnt_access_control_entry_copy_from_byte_stream with malloc failing
+		 */
+		fwnt_test_malloc_attempts_before_fail = test_number;
+
+		result = libfwnt_access_control_entry_copy_from_byte_stream(
+		          access_control_entry,
+		          fwnt_test_access_control_entry_data1,
+		          20,
+		          LIBFWNT_ENDIAN_LITTLE,
+		          &error );
+
+		if( fwnt_test_malloc_attempts_before_fail != -1 )
+		{
+			fwnt_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			FWNT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			FWNT_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			/* Check that the error is caused by malloc and not by a later check
+			 */
+			result = libcerror_error_matches(
+			          error,
+			          LIBCERROR_ERROR_DOMAIN_MEMORY,
+			          LIBCERROR_MEMORY_ERROR_INSUFFICIENT );
+
+			FWNT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+		}
+		libcerror_error_free(
+		 &error );
+
+		libfwnt_internal_access_control_entry_free(
+		 (libfwnt_internal_access_control_entry_t **) &access_control_entry,
+		 NULL );
+	}
+	for( test_number = 0;
+	     test_number < number_of_memset_fail_tests;
+	     test_number++ )
+	{
+		result = libfwnt_access_control_entry_initialize(
+		          &access_control_entry,
+		          &error );
+
+		FWNT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		/* Test libfwnt_access_control_entry_copy_from_byte_stream with memset failing
+		 */
+		fwnt_test_memset_attempts_before_fail = test_number;
+
+		result = libfwnt_access_control_entry_copy_from_byte_stream(
+		          access_control_entry,
+		          fwnt_test_access_control_entry_data1,
+		          20,
+		          LIBFWNT_ENDIAN_LITTLE,
+		          &error );
+
+		if( fwnt_test_memset_attempts_before_fail != -1 )
+		{
+			fwnt_test_memset_attempts_before_fail = -1;
+		}
+		else
+		{
+			FWNT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			FWNT_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			/* Check that the error is caused by memset and not by a later check
+			 */
+			result = libcerror_error_matches(
+			          error,
+			          LIBCERROR_ERROR_DOMAIN_MEMORY,
+			          LIBCERROR_MEMORY_ERROR_SET_FAILED );
+
+			FWNT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+		}
+		libcerror_error_free(
+		 &error );
+
+		libfwnt_internal_access_control_entry_free(
+		 (libfwnt_internal_access_control_entry_t **) &access_control_entry,
+		 NULL );
+	}
+#endif /* defined( HAVE_FWNT_TEST_MEMORY ) */
 
 	return( 1 );
 
