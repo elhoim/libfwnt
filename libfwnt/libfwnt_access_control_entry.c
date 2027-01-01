@@ -200,6 +200,7 @@ int libfwnt_access_control_entry_copy_from_byte_stream(
 	static char *function                                                  = "libfwnt_access_control_entry_copy_from_byte_stream";
 	size_t access_mask_offset                                              = 0;
 	size_t sid_offset                                                      = 0;
+	uint32_t object_flags                                                  = 0;
 
 #if defined( HAVE_DEBUG_OUTPUT )
 	system_character_t *sid_string                                         = NULL;
@@ -364,8 +365,34 @@ int libfwnt_access_control_entry_copy_from_byte_stream(
 		case LIBFWNT_ACCESS_DENIED_CALLBACK_OBJECT:
 		case LIBFWNT_SYSTEM_AUDIT_CALLBACK_OBJECT:
 		case LIBFWNT_SYSTEM_ALARM_CALLBACK_OBJECT:
+			if( internal_access_control_entry->size < 12 )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+				 "%s: object flags offset value out of bounds.",
+				 function );
+
+				goto on_error;
+			}
+			byte_stream_copy_to_uint32_little_endian(
+			 &( byte_stream[ 8 ] ),
+			 object_flags );
+
 			access_mask_offset = 4;
-			sid_offset         = 40;
+			sid_offset         = 12;
+
+			/* The class identifiers are only present if the corresponding flag is set
+			 */
+			if( ( object_flags & LIBFWNT_ACCESS_CONTROL_OBJECT_FLAG_HAS_OBJECT_TYPE ) != 0 )
+			{
+				sid_offset += 16;
+			}
+			if( ( object_flags & LIBFWNT_ACCESS_CONTROL_OBJECT_FLAG_HAS_INHERITED_OBJECT_TYPE ) != 0 )
+			{
+				sid_offset += 16;
+			}
 			break;
 
 		/* Unknown types
